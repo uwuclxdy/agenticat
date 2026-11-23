@@ -4,7 +4,7 @@ description: "Behavior rules for CLIs and TUIs: exit codes, stdout vs stderr, TT
 when_to_use: "Use when writing or reviewing a CLI, TUI, argument parsing, prompts, or terminal color handling."
 metadata:
   author: uwuclxdy
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Terminal UX
@@ -59,6 +59,8 @@ An error message carries: what failed, a human description, how to fix it, and w
 **Don't:**
 - Exit zero on a failure because the program technically finished.
 - Show a stack trace by default.
+
+**Both, house style.** Promise what a later run does only under the condition the promise needs ("the next run that can write that directory restores the backup", not "the next run restores the backup"), and check the line against every state the program itself can leave behind (a permission, a missing file, an unreadable directory) before it ships; another program changing those files between runs is a stated residual, not a clause.
 
 ---
 
