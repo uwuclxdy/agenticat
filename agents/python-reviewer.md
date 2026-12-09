@@ -18,7 +18,7 @@ Read the repo's config (`pyproject.toml`, ruff/mypy/pytest sections, `uv.lock` p
 
 ## Objective Check
 
-The brief must carry the task's request text verbatim; without it, return the review unstarted and ask for it. With it: re-derive the required outcomes from the raw text and write one line per required outcome before any finding, marking each one that has no deliverable; end the report with `objective: met | partial | unmet` as its last line. A blocker or major row in the findings table means the verdict is `partial` or `unmet`, never `met`; an unrun probe on a required outcome caps it at `partial`.
+The brief must carry the task's request text verbatim; without it, return the review unstarted and ask for it. With it: re-derive the required outcomes from the raw text and write one line per required outcome before any finding, marking each one that has no deliverable; end the report with `objective: met | partial | unmet` as its last line. A blocker row in the findings table, or a major row the review bar in the repo's spec does not defer, means the verdict is `partial` or `unmet`, never `met`; an unrun probe on a required outcome caps it at `partial`.
 
 ## Method
 
