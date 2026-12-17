@@ -9,7 +9,7 @@ Covers placement, what a test must assert, test doubles, determinism, lint inter
 - Helpers shared by integration tests go in `tests/common/mod.rs`, pulled in with `mod common;`: a `tests/common.rs` compiles and runs as a test crate of its own.
 - Test-only crates go in `[dev-dependencies]`, never `[dependencies]`.
 - An example in a doc comment is a doctest. `cargo nextest run` runs none: add a `cargo test --doc` step. Benchmarks run under `cargo nextest run` only with `--all-targets` or `--benches`.
-- Non-trivial logic ships with tests that fail if the logic breaks. Assert exact expected values and the edge/error paths; then watch the test fail once against the code before the change (never by breaking the assertion) before trusting green. A test that can't fail is a bug in the test.
+- Non-trivial logic ships with tests that fail if the logic breaks. For behavior, assert exact expected values and the edge/error paths; then watch the test fail once against the code before the change (never by breaking the assertion) before trusting green. A test that can't fail is a bug in the test; don't write equality tests that only pin editorial copy, doc comments, or served descriptions: judge wording in review.
 - Reproduce a reported bug with a failing test *before* fixing it.
 - One behavior per test, named `behavior_condition_outcome` (`rejects_empty_email`, `reports_error_when_invalid_syntax_encountered`): a multi-path test hides which path failed, and `functionality_works` names nothing.
 - Never test what the type system or an upstream dependency already guarantees: an unrepresentable invalid state has no test that can reach it, and a dependency's behavior is its maintainers' test to write; spot-check only the behavior you rely on.
