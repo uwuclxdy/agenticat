@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // agenticat agent converter/installer for harnesses without a native agent installer.
 // claude code -> /plugin install agents@agenticat ; gemini -> gemini extensions install <repo>
-// this script covers the gap: opencode + codex (cursor reads claude format natively).
+// this script covers the gap: opencode + codex + agy (cursor reads claude format natively).
 //
 // usage: run with --help
 
@@ -16,7 +16,10 @@ const REPO = dirname(dirname(fileURLToPath(import.meta.url))); // repo root (bin
 const AGENTS_DIR = join(REPO, "agents");
 const MANIFEST = ".agenticat.json";
 
-const USAGE = `usage: bun bin/install-agents.ts [--to opencode|codex|all] [--project] [--dest <dir>] [names...]
+const TARGETS = ["opencode", "codex", "agy"] as const;
+type Target = (typeof TARGETS)[number];
+
+const USAGE = `usage: bun bin/install-agents.ts [--to opencode|codex|agy|all] [--project] [--dest <dir>] [names...]
        bun bin/install-agents.ts --update [--project] [--dest <dir>]  # reinstall the manifest's agents (a full install: the whole current catalog), apply renames, prune defs the catalog dropped; git pull before reinstalling, unless --dest
        bun bin/install-agents.ts --list
        bun bin/install-agents.ts -h, --help`;
@@ -51,6 +54,33 @@ const RENAMES: Record<string, string> = {
   "ts-reviewer": "web-reviewer",
   "frontend-builder": "web-pro",
 };
+
+// claude alias -> antigravity model tier. opus/sonnet omit model so agy inherits the session
+// model; unrecognized values (raw claude aliases) cause agy to drop the agent silently.
+const AGY_MODEL_MAP: Record<string, string> = {
+  haiku: "flash",
+};
+
+// claude tool name -> antigravity native tool name(s). agy omits mutating/shell tools when
+// `tools:` is absent, so every emitted def carries an explicit list of native tool names.
+const AGY_TOOL_MAP: Record<string, string[]> = {
+  Read: ["read_file"],
+  Glob: ["read_file"],
+  Grep: ["read_file"],
+  Edit: ["edit_file"],
+  MultiEdit: ["edit_file"],
+  Write: ["write_file"],
+  Bash: ["run_command", "manage_task"],
+  WebSearch: ["search_web"],
+  WebFetch: ["search_web"],
+};
+const AGY_DEFAULT_TOOLS: { claude: string[]; agy: string[] }[] = [
+  { claude: ["Read"], agy: ["read_file"] },
+  { claude: ["Edit"], agy: ["edit_file"] },
+  { claude: ["Write"], agy: ["write_file"] },
+  { claude: ["Bash"], agy: ["run_command", "manage_task"] },
+  { claude: ["WebSearch", "WebFetch"], agy: ["search_web"] },
+];
 
 // claude tool name -> opencode tool key
 const TOOL_MAP: Record<string, string> = {
@@ -213,14 +243,45 @@ function toCodex(a: AgentDef): string {
   ].join("\n");
 }
 
-function destFor(target: string, project: boolean, override?: string): string {
+function toAgy(a: AgentDef, announce = true): string {
+  const lines = [
+    `name: ${a.name}`,
+    `description: ${JSON.stringify(a.description)}`,
+    "subagent: true",
+    "mainAgent: false",
+  ];
+  const model = a.model && AGY_MODEL_MAP[a.model];
+  if (model) lines.push(`model: ${model}`);
+  let tools: string[];
+  if (a.tools) {
+    tools = [...new Set(a.tools.flatMap((t) => AGY_TOOL_MAP[t] ?? []))];
+    const unknown = a.tools.filter((t) => !AGY_TOOL_MAP[t]);
+    if (unknown.length && announce) console.warn(`  warn: ${a.name}: no agy mapping for ${unknown.join(", ")}, skipped`);
+  } else {
+    const denied = a.disallowedTools ?? [];
+    tools = AGY_DEFAULT_TOOLS
+      .filter((entry) => !entry.claude.every((c) => denied.includes(c)))
+      .flatMap((entry) => entry.agy);
+  }
+  if (tools.length) {
+    lines.push("tools:");
+    for (const t of tools) lines.push(`  - ${t}`);
+  } else {
+    lines.push("tools: []");
+  }
+  return `---\n${lines.join("\n")}\n---\n\n${a.body}\n`;
+}
+
+function destFor(target: Target, project: boolean, override?: string): string {
   if (override !== undefined) return join(override, target);
   if (target === "opencode")
     return project ? ".opencode/agents" : join(homedir(), ".config/opencode/agents");
+  if (target === "agy")
+    return project ? ".agents/agents" : join(homedir(), ".gemini/config/agents");
   return project ? ".codex/agents" : join(homedir(), ".codex/agents");
 }
 
-const fileName = (target: string, name: string) => `${name}${target === "opencode" ? ".md" : ".toml"}`;
+const fileName = (target: Target, name: string) => `${name}${target === "codex" ? ".toml" : ".md"}`;
 
 function readCatalog(): AgentDef[] {
   return readdirSync(AGENTS_DIR)
@@ -375,14 +436,14 @@ interface Plan {
 
 // every rendered file is built here, before the first mkdir: a catalog defect throws
 // before any target has been written.
-function buildPlan(target: string, defs: AgentDef[], all: boolean, project: boolean, destOverride?: string, prune: string[] = [], announce = true): Plan {
+function buildPlan(target: Target, defs: AgentDef[], all: boolean, project: boolean, destOverride?: string, prune: string[] = [], announce = true): Plan {
   const dest = destFor(target, project, destOverride);
   return {
     target,
     dest,
     files: defs.map((a: AgentDef) => ({
       path: join(dest, fileName(target, a.name)),
-      content: target === "opencode" ? toOpencode(a, announce) : toCodex(a),
+      content: target === "opencode" ? toOpencode(a, announce) : target === "agy" ? toAgy(a, announce) : toCodex(a),
     })),
     manifestPath: join(dest, MANIFEST),
     manifest: JSON.stringify({ source: REPO, target, project, all, agents: defs.map((d: AgentDef) => d.name), installedAt: new Date().toISOString() }, null, 2) + "\n",
@@ -455,7 +516,7 @@ function apply(plans: Plan[]) {
 }
 
 // names: null = the whole current catalog, [] = nothing. An empty list is not "all".
-function install(targets: string[], names: string[] | null, project: boolean, destOverride?: string, catalog: AgentDef[] = readCatalog()) {
+function install(targets: readonly Target[], names: string[] | null, project: boolean, destOverride?: string, catalog: AgentDef[] = readCatalog()) {
   const defs = names === null ? catalog : catalog.filter((a: AgentDef) => names.includes(a.name));
   const missing = names === null ? [] : names.filter((n: string) => !catalog.some((a: AgentDef) => a.name === n));
   if (missing.length) throw new InputError(`unknown agents: ${missing.map((n: string) => quote(n)).join(", ")} (see --list)`);
@@ -555,8 +616,8 @@ function readManifest(path: string, info: Stats | undefined, reinstall: string):
 function update(project: boolean, destOverride?: string) {
   // read and validate every present manifest before acting on any: a bad one must not
   // leave another target half-updated.
-  const pending: { target: string; dest: string; agents: unknown[]; all: boolean }[] = [];
-  for (const target of ["opencode", "codex"]) {
+  const pending: { target: Target; dest: string; agents: unknown[]; all: boolean }[] = [];
+  for (const target of TARGETS) {
     const dest = destFor(target, project, destOverride);
     const mf = join(dest, MANIFEST);
     // existsSync reads an EACCES as absent; only a manifest the path layout says is not
@@ -683,10 +744,10 @@ function main(): void {
   }
   const names = leftover;
 
-  if (to !== undefined && !["opencode", "codex", "all"].includes(to)) {
-    refuse(`--to must be opencode, codex, or all (got: ${quote(to)}); claude code and gemini have native installers, cursor reads agents/ as claude format`);
+  if (to !== undefined && to !== "all" && !(TARGETS as readonly string[]).includes(to)) {
+    refuse(`--to must be opencode, codex, agy, or all (got: ${quote(to)}); claude code and gemini have native installers, cursor reads agents/ as claude format`);
   }
-  const targets = to === undefined || to === "all" ? ["opencode", "codex"] : [to];
+  const targets: readonly Target[] = to === undefined || to === "all" ? TARGETS : [to as Target];
 
   if (doUpdate && doList) refuse("--list and --update are separate modes");
   if (doList && destOverride !== undefined) refuse("--dest has no effect with --list");

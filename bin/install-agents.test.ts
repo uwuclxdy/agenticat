@@ -375,10 +375,10 @@ describe("full installs follow the catalog", () => {
 });
 
 describe("argument parsing", () => {
-  const USAGE_FORMS = ["[--to opencode|codex|all]", "--update [--project] [--dest <dir>]", "--list", "--help"];
+  const USAGE_FORMS = ["[--to opencode|codex|agy|all]", "--update [--project] [--dest <dir>]", "--list", "--help"];
 
   const TO_REASON = (value: string) =>
-    `--to must be opencode, codex, or all (got: ${JSON.stringify(value)}); claude code and gemini have native installers, cursor reads agents/ as claude format`;
+    `--to must be opencode, codex, agy, or all (got: ${JSON.stringify(value)}); claude code and gemini have native installers, cursor reads agents/ as claude format`;
 
   // bun itself creates HOME/.bun on every run; anything else in HOME or the cwd is a write.
   const written = (dir: string) => readdirSync(dir).filter((entry) => entry !== ".bun");
@@ -2137,5 +2137,173 @@ describe("a symlink at a planned file", () => {
     expect([r.status, r.stderr]).toEqual([0, ""]);
     expect(() => lstatSync(join(codex, "gone.toml"))).toThrow();
     expect(r.stdout).toContain(`  codex: removed "${codex}/gone.toml"\n`);
+  });
+});
+
+describe("agy target", () => {
+  function parseYamlFrontmatter(content: string): Record<string, unknown> {
+    const m = content.match(/^---\n([\s\S]*?)\n---\n\n([\s\S]*)$/);
+    expect(m).not.toBeNull();
+    return Bun.YAML.parse(m![1]) as Record<string, unknown>;
+  }
+
+  test("installs globally to ~/.gemini/config/agents and per-project to .agents/agents", () => {
+    const f = fixture(["rust-pro"]);
+    const cwd = join(f.root, "proj");
+    mkdirSync(cwd);
+
+    const g = f.runIn(cwd, "--to", "agy");
+    expect([g.status, g.stderr]).toEqual([0, ""]);
+    expect(existsSync(join(f.home, ".gemini", "config", "agents", "rust-pro.md"))).toBe(true);
+    expect(existsSync(join(f.home, ".gemini", "config", "agents", MANIFEST))).toBe(true);
+
+    const p = f.runIn(cwd, "--to", "agy", "--project");
+    expect([p.status, p.stderr]).toEqual([0, ""]);
+    expect(existsSync(join(cwd, ".agents", "agents", "rust-pro.md"))).toBe(true);
+    expect(existsSync(join(cwd, ".agents", "agents", MANIFEST))).toBe(true);
+  });
+
+  test("emits subagent frontmatter with explicit native tools for an unrestricted def", () => {
+    const f = fixture(["rust-pro"]);
+
+    const r = f.run("--to", "agy", "--dest", f.dest);
+
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    const raw = readFileSync(join(f.dest, "agy", "rust-pro.md"), "utf8");
+    const fm = parseYamlFrontmatter(raw);
+    expect(fm).toEqual({
+      name: "rust-pro",
+      description: "fixture rust-pro",
+      subagent: true,
+      mainAgent: false,
+      tools: ["read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web"],
+    });
+    expect(raw.endsWith("\n\nbody of rust-pro\n")).toBe(true);
+  });
+
+  test("maps haiku to flash and drops opus/sonnet so agy inherits the session model", () => {
+    const f = fixture([]);
+    writeFileSync(join(f.repo, "agents", "fast.md"), "---\nname: fast\ndescription: fast\nmodel: haiku\n---\nbody\n");
+    writeFileSync(join(f.repo, "agents", "mid.md"), "---\nname: mid\ndescription: mid\nmodel: sonnet\n---\nbody\n");
+    writeFileSync(join(f.repo, "agents", "big.md"), "---\nname: big\ndescription: big\nmodel: opus\n---\nbody\n");
+
+    const r = f.run("--to", "agy", "--dest", f.dest);
+
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "fast.md"), "utf8")).model).toBe("flash");
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "mid.md"), "utf8")).model).toBeUndefined();
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "big.md"), "utf8")).model).toBeUndefined();
+  });
+
+  test("maps tools allowlist to native agy tool names and warns on unmapped grants", () => {
+    const f = fixture([]);
+    writeFileSync(
+      join(f.repo, "agents", "prober.md"),
+      "---\nname: prober\ndescription: probe\ntools: Bash, Read, Glob, NotebookEdit\nmodel: haiku\n---\nbody\n",
+    );
+
+    const r = f.run("--to", "agy", "--dest", f.dest);
+
+    expect(r.status).toBe(0);
+    expect(r.stderr).toContain("warn: prober: no agy mapping for NotebookEdit, skipped");
+    const fm = parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "prober.md"), "utf8"));
+    expect(fm.model).toBe("flash");
+    expect(fm.tools).toEqual(["run_command", "manage_task", "read_file"]);
+  });
+
+  test("translates disallowedTools into the remaining native agy tools", () => {
+    const f = fixture([]);
+    writeFileSync(
+      join(f.repo, "agents", "reviewer.md"),
+      "---\nname: reviewer\ndescription: rev\ndisallowedTools: Edit, Write, NotebookEdit, Agent, Task, EnterWorktree, Grep, Glob\n---\nbody\n",
+    );
+    writeFileSync(
+      join(f.repo, "agents", "tester.md"),
+      "---\nname: tester\ndescription: tst\ndisallowedTools: Edit, NotebookEdit\n---\nbody\n",
+    );
+    writeFileSync(
+      join(f.repo, "agents", "nobash.md"),
+      "---\nname: nobash\ndescription: nb\ndisallowedTools: Bash, WebFetch\n---\nbody\n",
+    );
+    writeFileSync(
+      join(f.repo, "agents", "noweb.md"),
+      "---\nname: noweb\ndescription: nw\ndisallowedTools: WebSearch, WebFetch\n---\nbody\n",
+    );
+    writeFileSync(
+      join(f.repo, "agents", "none.md"),
+      "---\nname: none\ndescription: none\ndisallowedTools: Read, Edit, Write, Bash, WebSearch, WebFetch\n---\nbody\n",
+    );
+
+    const r = f.run("--to", "agy", "--dest", f.dest);
+
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "reviewer.md"), "utf8")).tools).toEqual([
+      "read_file",
+      "run_command",
+      "manage_task",
+      "search_web",
+    ]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "tester.md"), "utf8")).tools).toEqual([
+      "read_file",
+      "write_file",
+      "run_command",
+      "manage_task",
+      "search_web",
+    ]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "nobash.md"), "utf8")).tools).toEqual([
+      "read_file",
+      "edit_file",
+      "write_file",
+      "search_web",
+    ]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "noweb.md"), "utf8")).tools).toEqual([
+      "read_file",
+      "edit_file",
+      "write_file",
+      "run_command",
+      "manage_task",
+    ]);
+    expect(parseYamlFrontmatter(readFileSync(join(f.dest, "agy", "none.md"), "utf8")).tools).toEqual([]);
+  });
+
+  test("--update handles renames, new catalog entries, and pruning on agy manifests", () => {
+    const f = fixture(["web-reviewer", "kept"]);
+    const agy = join(f.dest, "agy");
+    writeManifest(agy, "agy", ["ts-reviewer", "gone", "kept"]);
+    writeFileSync(join(agy, "ts-reviewer.md"), "stale\n");
+    writeFileSync(join(agy, "gone.md"), "stale\n");
+
+    const r = f.run("--update", "--dest", f.dest);
+
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(existsSync(join(agy, "web-reviewer.md"))).toBe(true);
+    expect(existsSync(join(agy, "kept.md"))).toBe(true);
+    expect(existsSync(join(agy, "ts-reviewer.md"))).toBe(false);
+    expect(existsSync(join(agy, "gone.md"))).toBe(false);
+    expect([...readManifest(agy).agents].sort()).toEqual(["kept", "web-reviewer"]);
+  });
+
+  test("every shipped catalog def converts to valid agy YAML frontmatter", () => {
+    const dest = mkdtempSync(join(tmpdir(), "agenticat-agy-shipped-"));
+    scratch.push(dest);
+
+    const r = spawnSync("bun", [SCRIPT, "--to", "agy", "--dest", dest], {
+      cwd: join(import.meta.dir, ".."),
+      encoding: "utf8",
+    });
+
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    const shipped = readdirSync(join(import.meta.dir, "..", "agents")).filter((f) => f.endsWith(".md")).sort();
+    const emitted = readdirSync(join(dest, "agy")).filter((f) => f.endsWith(".md")).sort();
+    expect(emitted).toEqual(shipped);
+    for (const file of emitted) {
+      const fm = parseYamlFrontmatter(readFileSync(join(dest, "agy", file), "utf8"));
+      expect(fm.name).toBe(file.replace(/\.md$/, ""));
+      expect(typeof fm.description).toBe("string");
+      expect(fm.subagent).toBe(true);
+      expect(fm.mainAgent).toBe(false);
+      expect(Array.isArray(fm.tools)).toBe(true);
+      if (fm.model !== undefined) expect(["inherit", "flash", "pro", "flash_lite"]).toContain(fm.model);
+    }
   });
 });

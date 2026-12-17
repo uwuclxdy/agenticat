@@ -12,7 +12,7 @@
 
 ---
 
-Everything here (should be) compatible with **opencode**, **Claude Code**, **Gemini CLI**, **Codex CLI**, **Cursor** and 73+ skill-compatible environments.
+Everything here (should be) compatible with **opencode**, **Claude Code**, **Gemini CLI**, **Codex CLI**, **Antigravity (`agy`)**, **Cursor** and 73+ skill-compatible environments.
 
 Skill and Agent frontmatter is in Claude Code compat format by default; use `npx skills` and/or bundled bun script to make them compatible with other harnesses (will do it in a better way when I decide how). 
 
@@ -21,7 +21,7 @@ Skill and Agent frontmatter is in Claude Code compat format by default; use `npx
 ## Install
 
 > [!NOTE]
-> Two plugins ship separately: `agents` and `skills`. Install one or both; on opencode/codex, cherry-pick by name with `./install.sh --to opencode prober web-researcher` (list with `./install.sh --list`, every flag with `./install.sh --help`). 
+> Two plugins ship separately: `agents` and `skills`. Install one or both; on opencode/codex/agy, cherry-pick by name with `./install.sh --to opencode prober web-researcher` (list with `./install.sh --list`, every flag with `./install.sh --help`).  
 
 <details>
 <summary>Claude Code</summary>
@@ -99,6 +99,26 @@ On Codex 0.163.0 a subagent's writes and network follow its parent session's san
 
 ```
 npx skills add uwuclxdy/agenticat -a codex
+```
+</details>
+
+<details>
+<summary>Antigravity CLI (agy)</summary>
+
+#### Agents
+
+```
+git clone https://github.com/uwuclxdy/agenticat && cd agenticat
+./install.sh --to agy
+```
+
+Installs into `~/.gemini/config/agents` (or `.agents/agents` with `--project`) with `subagent: true`, `mainAgent: false`, mapped model tiers (`haiku` -> `flash`, `opus`/`sonnet` omitted to inherit the session model), and an explicit native `tools:` list (so read-only defs exclude `edit_file` and `write_file`). Because `mainAgent` is `false`, the agents are exposed to `invoke_subagent` rather than the primary-agent picker (`agy agents`).
+
+#### Skills
+
+Antigravity auto-discovers `~/.agents/skills/`; install with `npx skills`:
+```
+npx skills add uwuclxdy/agenticat
 ```
 </details>
 
