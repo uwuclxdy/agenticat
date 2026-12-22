@@ -4,7 +4,7 @@ description: "Behavior rules for CLIs and TUIs: exit codes, stdout vs stderr, TT
 when_to_use: "Use when writing or reviewing a CLI, TUI, argument parsing, prompts, or terminal color handling."
 metadata:
   author: uwuclxdy
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Terminal UX
@@ -37,7 +37,7 @@ Terminal accessibility gets its own file, `references/accessibility.md`. There i
 
 `curl`'s progress meter goes to stderr despite not being an error, because it is messaging about the run rather than the payload.
 
-**A machine-readable output format is a TRUST BOUNDARY, and the boundary rule reads as though it only covers input.** Any user-supplied bytes entering a line-oriented or delimited format need quoting AT THE PRINTER, never a narrowing of what the input layer accepts. A `key=value` printer whose value is a path straight off argv, with nothing escaped, emits forged keys ahead of the real ones the moment that path contains a newline, at exit 0, and a first-wins reader believes them. Measured 2026-08-11 against a shipped flag: `--source=$'/tmp/x\nparts=one'` produced a verdict about a directory that does not exist. Quote or escape every value, or emit a format that carries its own quoting (json, NUL-delimited) rather than one that trusts its payload.
+**A machine-readable output format is a TRUST BOUNDARY: quote every user-supplied value AT THE PRINTER, never narrow what the input layer accepts.** A `key=value` printer whose value is a path straight off argv, with nothing escaped, emits forged keys ahead of the real ones the moment that path contains a newline, at exit 0 (`--source=$'/tmp/x\nparts=one'`). Quote or escape every value, or emit a format that carries its own quoting (json, NUL-delimited) rather than one that trusts its payload.
 
 **TUI, house style.** The question is different: which stream do you paint to. ratatui recommends stdout, so that `app | grep foo` renders nothing and fails visibly like other commands. Painting to stderr keeps the interface alive when stdout is piped, which is unconventional and costs performance. Bubble Tea and Textual take no documented position.
 
@@ -47,7 +47,7 @@ Terminal accessibility gets its own file, `references/accessibility.md`. There i
 
 **CLI, convention.** Zero on success, non-zero on failure, with distinct codes for the failure modes that a script would want to branch on.
 
-An error message carries: what failed, a human description, how to fix it, and where to read more. `clig.dev` and the 12-factor writeup describe the same anatomy independently.
+An error message carries what failed, a human description, and a fix the error leaves unsaid or other tools give for it. `clig.dev` and the 12-factor writeup each give the unconditional form: the fix every time, plus where to read more.
 
 **Do:**
 - Rewrite expected errors for humans. Treat it as guiding someone who did something wrong, not as reporting an exception.
@@ -188,9 +188,7 @@ Turn color off when any of these hold:
 
 ## 10. TUI Screen Behavior
 
-The rules in this section are reasoning carried over from graphical UI, not sourced from any terminal project. They match how ratatui and Bubble Tea work, and no source contradicts them, but none states them either.
-
-**Confirmed mechanism:** both ratatui and Bubble Tea rebuild the entire visible interface from application state every frame. There is no widget tree to patch.
+**Confirmed mechanism:** both ratatui and Bubble Tea rebuild the entire visible interface from application state every frame. There is no widget tree to patch. The rules below are reasoning from that mechanism, carried over from graphical UI: no terminal project states them, none contradicts them.
 
 **Reasoning from there:**
 
@@ -203,19 +201,3 @@ The rules in this section are reasoning carried over from graphical UI, not sour
 For what a pane should show and why, the **ux-patterns** skill covers states, error anatomy, and progressive disclosure at the level above this one. Load it if installed.
 
 ---
-
-## Quick Reference
-
-| Area | Do | Don't |
-|---|---|---|
-| **Streams** | Output on stdout, everything about the run on stderr | Progress or logs on stdout, corrupting a pipe |
-| **Exit** | Zero on success, distinct non-zero codes per failure mode | Exiting zero because the process finished |
-| **Errors** | What failed, why, how to fix, where to read more; important line last | Default stack traces; repeating the same error N times |
-| **Prompts** | Check stdin is a TTY; give every prompt a flag equivalent | Requiring interaction; hanging when piped |
-| **Color** | Off when piped, `NO_COLOR`, `TERM=dumb`, or `--no-color`; indexed palette | Hardcoded truecolor; animation into a CI log |
-| **Progress** | Determinate bar when countable; static text when a screen reader may be listening | Cursor-redraw spinners as the only option |
-| **Help** | `-h`/`--help` reserved, concise by default, bug URL at the end | Requiring a man page to learn the tool |
-| **Destruction** | Friction scaled to damage; typed confirmation for severe; always overridable | An interactive-only confirmation that breaks scripts |
-| **Signals** | Exit fast on Ctrl-C, timeout the cleanup, skip it on the second press | Trapping Ctrl-C into a hang |
-| **Crash** | Panic hook restores the terminal before anything else | Leaving raw mode on and the end user's shell broken |
-| **Keys** | `q`/`Ctrl+C` quit, `Escape` dismiss, footer shows live bindings | Assuming every combination reaches your app |
