@@ -1083,7 +1083,7 @@ Run this over your own diff before reporting:
 - [ ] No hand math on a `Rect` (`inner`, `centered`, `contains`, `positions()`); `right()`/`bottom()` treated as exclusive; content areas via `block.inner(..)`.
 - [ ] Every builder setter result is used; borders via `.block(..)`.
 - [ ] Stateful widgets: `render_stateful_widget` with a state stored outside `draw`.
-- [ ] `Paragraph` wraps where text can overflow and scrolls `(y, x)`; `Chart` axes have bounds; `Gauge` gets `percent` or a 0–1 `ratio`.
+- [ ] `Paragraph` wraps where text can overflow and scrolls `(y, x)`; `Chart` axes have bounds; `Gauge` gets `percent` or a 0-1 `ratio`.
 - [ ] A popup renders `Clear` first; key handlers check `KeyEventKind::Press` and quit on Ctrl-C.
 - [ ] No `deprecated` or `unused_must_use` warning on a ratatui call.
 

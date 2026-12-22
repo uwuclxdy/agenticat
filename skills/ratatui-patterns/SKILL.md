@@ -4,7 +4,7 @@ description: "Modern-ratatui knowledge pack for Rust TUI code on ratatui and cro
 when_to_use: "Use when touching TUI widgets, layout, styling, or event loops, writing TestBackend render tests, or resolving ratatui upgrades."
 metadata:
   author: uwuclxdy
-  version: "1.8"
+  version: "1.9"
 ---
 
 # Ratatui Patterns
