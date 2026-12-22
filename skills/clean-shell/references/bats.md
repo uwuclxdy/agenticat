@@ -2,11 +2,6 @@
 
 Bats (`bats-core`) runs `.bats` files as TAP-compliant Bash tests. Each `@test` block runs in its own subshell/process; state never leaks between tests. `export` a variable when a command run via `run` within the same test needs to see it.
 
-## Gotchas
-
-- PATH stubs (see Mocking External Commands) only intercept bare-name lookups. A script calling an absolute path (`/usr/bin/curl`) bypasses the stub entirely and needs a function mock or wrapper instead.
-- The `BASH_SOURCE` guard (see Making Scripts Testable) only stops `main` from firing on source. A top-level statement outside any function still runs when the script is sourced.
-
 ## Test File Anatomy
 
 ```bash
