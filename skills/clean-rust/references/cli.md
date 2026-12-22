@@ -157,6 +157,7 @@ fn verify_cli() {
 - Validate inside clap, not after it: a range, or a `value_parser` function whose `Err` text is shown to the user.
 - Exactly one of several: a `#[derive(Args)]` struct with `#[group(required = true, multiple = false)]`, flattened. Never check combinations by hand.
 - Two options that exclude each other: `#[arg(long, conflicts_with = "other")]` on one side only. One that needs another: `requires = "other"`.
+- `requires = "other"` is skipped when something else on the line conflicts with `other`: the flag parses and does nothing (clap 4.6.10). Repeat `other`'s conflicts on the flag that requires it, and pin the refusal with a test.
 - A check clap cannot express: `Cli::command().error(ErrorKind::ArgumentConflict, "message").exit()`, with `use clap::{CommandFactory, error::ErrorKind};`. Never `eprintln!` plus `process::exit`.
 
 ## Help Text
