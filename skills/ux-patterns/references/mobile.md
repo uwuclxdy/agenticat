@@ -16,8 +16,6 @@ Three vendors, three numbers, three units. pt, dp, and CSS px are not interchang
 | Material 3 web density, Flutter | 48 x 48 | CSS px / logical px | Same number, different unit |
 | WCAG 2.5.8 (AA) | 24 x 24 | CSS px | A conformance floor for any pointer input |
 
-Apple, HIG Buttons: "a button needs a hit region of at least 44x44 pt ... to ensure that people can select it easily, whether they use a fingertip, a pointer, their eyes, or a remote."
-
 **Do:**
 - Expand the hit area beyond the visible glyph when the glyph itself is small.
 - Space adjacent targets so a near-miss lands on nothing rather than on the neighbor.

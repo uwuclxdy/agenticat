@@ -4,7 +4,7 @@ description: "Interaction-design pack for UI behavior: the five screen states, f
 when_to_use: "Use when building screen states, wiring validation, choosing spinner vs skeleton, or wording an error."
 metadata:
   author: uwuclxdy
-  version: "1.5"
+  version: "1.6"
 ---
 
 # UX Patterns
@@ -53,10 +53,6 @@ Success is the one you were already building. The other four are the work.
 - Ship the happy path and handle the rest with whatever the framework does by default. That is usually a blank screen, a raw stack trace, or nothing at all.
 - Let partial ride the success path because the code path is the same. A profile 20% filled in and a complete one need different screens.
 
-Why: the four states you skipped are the ones an end user hits on their worst day, when a network is flaky or an account is new. That is the wrong moment for undefined behavior.
-
-Attribution: Scott Hurff's UI Stack (ideal, empty, error, partial, loading), which credits 37signals' three-state solution of 2004 as its ancestor. Hurff states partial's job directly: "prevent people from getting discouraged and giving up on your product". The four-state version in wide circulation has no source. It is the UI Stack with partial dropped, and partial is the one that gets shipped broken.
-
 ### 1.2 Isolate State Per Component
 
 Each section owns its own data, its own loading state, and its own errors. One section failing leaves the rest of the page working.
@@ -68,8 +64,6 @@ Each section owns its own data, its own loading state, and its own errors. One s
 **Don't:**
 - Block the whole page on a global loading flag until every request resolves.
 - Escalate one widget's failure into a full-page error that hides everything that did load.
-
-Why: a dashboard where the revenue chart is down is still useful for everything else on it. A full-page error throws away work that already succeeded. One screen's data usually comes from several backends at different speeds, so a global flag paces every section to the slowest one.
 
 ---
 
@@ -94,15 +88,9 @@ The indicator type follows from what is loading and whether the duration is know
 - Use a spinner for a file upload. Progress is knowable there, so withholding it is a choice to tell the end user less.
 - Animate a skeleton so heavily it reads as content.
 
-Why: a skeleton lets someone parse the layout while data is in flight, so the wait does double duty. A progress bar answers "how much longer", which a spinner never can.
-
-That skeletons *feel* faster is unproven rather than refuted. The two studies usually cited are reported to reach opposite conclusions, and neither is research anyone has been able to produce. Use a skeleton for the layout reason above, not for perceived speed.
-
-**WCAG 4.1.3 (AA):** a spinner that exists only as an animation reaches nobody using a screen reader. Every loading indicator needs an accessible name and a live region, and a skeleton needs marking so its placeholder shapes are not read as content.
+Why: a skeleton lets someone parse the layout while data is in flight, so the wait does double duty; a progress bar answers "how much longer", which a spinner never can. That skeletons *feel* faster is unproven, so use one for the layout reason, not for perceived speed.
 
 ### 2.2 Thresholds for Spinners
-
-How long the wait is decides what to show. The 1 second and 10 second limits are measured, from Miller 1968 and Card et al. 1991 by way of Nielsen. They describe human attention, so they have not moved with hardware.
 
 | Wait | Show | Why |
 |---|---|---|
@@ -121,10 +109,7 @@ How long the wait is decides what to show. The 1 second and 10 second limits are
 
 **Don't:**
 - Flash a spinner for a 200ms response. The flicker reads as a glitch and makes the app feel slower than showing nothing would.
-- Leave a bare looping animation running past 10s with no text, no progress, and no way out.
 - Run a long wait and then resolve it into an error. Validate what you can before the wait starts.
-
-Why: a spinner communicates "working" and nothing else. Past a few seconds that stops being enough, and the end user has no way to tell working from hung.
 
 ---
 
@@ -132,12 +117,12 @@ Why: a spinner communicates "working" and nothing else. Past a few seconds that 
 
 ### 3.1 Say What Happened and How to Fix It
 
-An error message has two jobs: name what failed, then give the next action. GOV.UK's rule is exactly that pair, "describe what has happened and tell them how to fix it".
+An error message names what failed, then the next action where the screen and the failure leave it unsaid, never a guessed cause. GOV.UK's rule is the unconditional pair, "describe what has happened and tell them how to fix it".
 
 A third part, the reason, earns its place only where it changes what the end user does next. "Your card was declined" does. "The value you entered is invalid" does not; it is the message restating that there is a message.
 
 **Do:**
-- Write both parts. "Enter your full name." "Your payment didn't go through. Check your card details or try a different payment method."
+- Write the action anyway for an input error's correction and for the step other programs give for that failure (8.1): "Enter your full name." "Your payment didn't go through. Try a different payment method."
 - Add the reason where the end user can act on it: a declined card, an expired session, a file over a stated size limit.
 - Keep the technical detail where engineers can reach it (logs, a correlation ID shown to the end user) and out of the message itself.
 
@@ -171,7 +156,7 @@ Placement follows severity and location. The closer the message sits to the thin
 
 **WCAG 4.1.3 (AA):** toast and modal are not interchangeable here either. A modal is exempt from the status-message criterion precisely because taking focus already announces it. A toast is inside the criterion and reaches a screen reader only if it carries `role="status"` or `role="alert"`. A modal has its own obligations instead: focus in on open, focus back on close, Escape to dismiss. See `references/accessibility.md`.
 
-**Do not auto-dismiss on a timer.** The ARIA Authoring Practices Guide is direct about it: "It is also important to avoid designing alerts that disappear automatically. An alert that disappears too quickly can lead to failure to meet WCAG 2.0 success criterion 2.2.3." A timer that suits a fast reader cuts off a slow one, someone using magnification, or anyone who looked away.
+**Do not auto-dismiss on a timer.** The ARIA Authoring Practices Guide says to avoid alerts that disappear automatically, which can lead to failure of WCAG 2.2.3 (Timing Adjustable): a timer that suits a fast reader cuts off a slow one, someone using magnification, or anyone who looked away.
 
 ### 3.3 Failures Above the Screen
 
@@ -182,28 +167,19 @@ The five states are per screen. A service that is down, a URL that does not reso
 - Give a not-found page a way onward. Search, the section index, the home page.
 - Keep these pages independent of the runtime that just failed. A failure page rendered by the broken app is a failure page nobody sees.
 
-Source: GOV.UK's service-unavailable, page-not-found, and problem-with-the-service patterns.
-
 ---
 
 ## 4. Empty States
 
 An empty screen explains why it is empty and offers the action that fills it.
 
-**Empty is only reachable from a settled request.** This is a state-machine rule, not a copy rule, and it is the most common way the class of bug ships. NN/g: "the system defaults to a misleading system-status message: declaring that there are no items to display, only to replace it with content after the process is completed." Its best case is that people wait it out and come away distrusting the app. Its worst case, which NN/g attributes to most end users, is that they act on the first message and never see the content at all.
+**Empty is only reachable from a settled request.** A state-machine rule, not a copy rule: declaring "there are no items to display" while the request is still pending makes end users act on the first message and never see the content.
 
 **Do:**
 - Name the reason ("No projects yet"), then give the control that resolves it ("Create project").
 - Treat a first-run empty state as onboarding. It is the one screen every new end user sees, and it is where an unused feature has its best chance of being discovered.
 - Offer a recovery path for empty search results: a correction, a broader query, a way back.
 - Let a deliberately-cleared list read as an achievement rather than a void.
-
-**Don't:**
-- Render the empty state from an unsettled request. Loading and empty are different states with different copy, and conflating them makes the screen contradict itself.
-- Render nothing at all. A blank region is indistinguishable from a failed one.
-- Ship bare text with no action. "No results found" tells the end user what they already knew.
-
-Why: empty is the state where the end user has the least to go on and the most need for direction.
 
 **WCAG 1.1.1 (A):** an empty state carried by an illustration alone says nothing to a screen reader. The message goes in text.
 
@@ -229,19 +205,11 @@ Scale the response to the size of what the end user did.
 - Put the reference number only in an email. The email is the thing that fails to arrive.
 - Fire a full-screen celebration for a routine save. Overused, it becomes something to dismiss.
 
-Why: uncertainty after an irreversible action is expensive. It sends people to support, or to doing the thing twice.
-
-**WCAG 4.1.3 (AA):** a success message that appears without taking focus needs `role="status"` to reach a screen reader.
-
-On optimistic UI, the objection is usability rather than conformance: a success message that was never true is worse than a slower true one. If it later fails, the failure has to be identified and described in text (3.3.1); a silent rollback fails that. Backing optimistic rendering with a real undo is the version that holds up.
-
 ---
 
 ## 6. Undo and Confirmation
 
 ### 6.1 Every Mistake Needs a Way Out
-
-Nielsen's third heuristic: "Users often perform actions by mistake. They need a clearly marked 'emergency exit' to leave the unwanted action without having to go through an extended process."
 
 **Do:**
 - Give a destructive or consequential action an undo, with a window long enough to notice the mistake. Delete, archive, send, bulk edit.
@@ -256,8 +224,6 @@ Nielsen's third heuristic: "Users often perform actions by mistake. They need a 
 ### 6.2 Confirm Only What Undo Cannot Cover
 
 **The rule: undo by default, confirm when undo is impossible.** A charge that clears, an email that leaves, a permanent deletion, anything with a side effect outside your system. Everything else gets the undo instead.
-
-NN/g: "confirmation dialogs constitute an interruption initiated by the system; they slow down the user's task flow. If this delay prevents an error, then it's time well spent, but, if not, they are disruptive and thus annoying." A dialog people dismiss without reading prevents nothing and costs everyone.
 
 **Do:**
 - Name the specific target, never the count alone. NN/g: "Saying *these 2 items* doesn't tell users which files will be deleted."
@@ -300,13 +266,8 @@ Two on-blur bugs to handle if you go that way: a password manager filling a fiel
 
 **Do:**
 - Start at one question per page. GOV.UK: "Asking just one question per question page helps users understand what you're asking them to do, and focus on the specific question and its answer." Splitting a long form has an institutional source of its own; it does not need Hick's Law (§8.2). Treat any conversion percentage quoted alongside it as unsourced until you see the study.
-- Pre-fill anything the end user already gave you in this flow. **WCAG 3.3.7 (A)** makes that a conformance requirement rather than a courtesy, and browser autofill does not discharge it: the content has to supply the value.
 - Keep the browser back button working, and put a back link on the page too. Back returns to the previous page in the state the end user left it, with the documented exception of a step whose action has already been performed.
 - Warn before a session expires, and let the work survive it. **WCAG 2.2.1 (A)** requires a way to turn off, adjust, or extend any time limit the content sets.
-
-**Don't:**
-- Ask for the same information twice in one flow.
-- Break the back button. A flow that discards answers on back is a flow people restart, or abandon.
 
 ### 7.3 Submit, Then Confirm
 
@@ -329,12 +290,9 @@ Normalize input instead of rejecting it.
 **Don't:**
 - Reject a semantically valid value over its punctuation. The end user has given you the right answer and you have said no.
 
-Why: format rejection is the cheapest failure to eliminate. The parsing is a few lines and it removes an entire class of user error.
-
 ### 7.5 Credentials
 
 **Do:**
-- Let people paste into a password or one-time-code field. **WCAG 3.3.8 (AA)** names password managers and copy-paste as the mechanisms that keep authentication off memory, so blocking paste is a conformance problem before it is a usability one.
 - Set a minimum length of at least 8 characters, per GOV.UK. Set no maximum: a cap breaks generated passwords, and a cap that exists at all suggests the password is being stored rather than hashed.
 - Say the sign-in failed without saying which half was wrong.
 - Clear the password field after a failed sign-in. This is the documented exception to keeping the end user's answers; every other field stays filled.
@@ -358,7 +316,7 @@ End users spend most of their time on other products, so they expect yours to wo
 - Move a standard control to be distinctive. The cost lands on every end user, every session.
 - Repeat a convention you have not checked. "The cart goes top right" is probably true and presently uncited: no reachable published source states a conventional cart position. That is what most placement folklore looks like from the inside.
 
-Attribution: the phrase is Jakob Nielsen's own coinage, restating his fourth heuristic, Consistency and Standards: "Users should not have to wonder whether different words, situations, or actions mean the same thing. Follow platform and industry conventions." The research sits under the heuristic set, refined from a factor analysis of 249 usability problems, not under the aphorism. Which placement counts as conventional differs between desktop and phone, and between left-to-right and right-to-left locales; see `references/mobile.md`.
+Attribution: Jakob's is Jakob Nielsen's own coinage, restating his fourth heuristic (Consistency and Standards). Which placement counts as conventional differs between desktop and phone, and between left-to-right and right-to-left locales; see `references/mobile.md`.
 
 ### 8.2 Hick's Law: Fewer Visible Choices
 
@@ -374,7 +332,7 @@ Decision time grows with the number and complexity of options.
 - Render a 200-item menu and call it complete.
 - Put every category into one dropdown because the data model has them.
 
-Attribution, and it does not hold up as usually applied: Hick and Hyman timed decisions in response to clear visual stimuli with a known, pre-learned option set. Using the law to model menu search is a documented misuse, and the real cost is worse than the law implies. A novice's search time is linear in menu length rather than logarithmic, and the logarithmic regime arrives only once the end user is expert and the items have stayed where they were. Cut the list because searching it is slow, not because a law says so.
+Attribution, and it does not hold up as usually applied: Hick and Hyman timed decisions over a known, pre-learned option set, and using the law to model menu search is a documented misuse. A novice's search time is linear in menu length, not logarithmic; the log regime arrives only once the end user is expert and items stay put. Cut the list because searching it is slow, not because a law says so.
 
 ### 8.3 Progressive Disclosure: Show What Is Needed Now
 
@@ -404,7 +362,7 @@ Inherent complexity cannot be removed, only moved. Decide who carries it.
 **Don't:**
 - Export a modeling problem to the end user as a form field. A required field that exists because the backend needs disambiguation is complexity you declined to absorb.
 
-Attribution: Larry Tesler, through an interview in Dan Saffer's *Designing for Interaction*. His framing, that a million end users each wasting a minute on something an engineer could have solved in a week is a penalty charged to the wrong party, is an argument rather than a measurement, and it carries a published counter. Bruce Tognazzini holds that people resist reductions in the complexity of their lives, so a simplified application just gets used for harder tasks and the saved minute is never banked. Absorbing complexity is still the right default. Expecting the arithmetic to land is not.
+Attribution: Tesler's framing is an argument, not a measurement, and Bruce Tognazzini's counter holds that people resist reductions in complexity, so a simplified app gets used for harder tasks. Absorbing complexity is still the right default, but do not expect the arithmetic to land.
 
 ---
 
@@ -426,29 +384,3 @@ Nielsen's ten, unchanged since 1994 and derived from a factor analysis of 249 us
 | 10 | Help and documentation | §8.3 |
 
 ---
-
-## Quick Reference
-
-| Area | Do | Don't |
-|---|---|---|
-| **States** | Build loading, success, error, empty, partial for every screen | Ship the happy path and let the framework decide the rest |
-| **Partial** | Handle sparse data as its own state, naming what is missing | Rendering three rows through a layout built for twenty |
-| **Failure scope** | Each section owns its data, loading, and errors; render what has arrived, skeleton the rest | One global flag pacing the page to its slowest backend; one widget's failure taking down the whole page |
-| **Loading type** | Skeleton for regions, progress bar for knowable waits, inline spinner for one control | A spinner on a file upload |
-| **Loading timing** | No loading indicator under 1s; text with the indicator from 1 to 10s; percent done, ETA and a cancel past 10s | Flashing a spinner on a 200ms response; a bare loop past 10s with no way out |
-| **Click feedback** | Acknowledge at the control, then drop duplicate submits | A dead-feeling button that sends the request twice |
-| **Error content** | What happened, then what to do next | Raw backend text, "Something went wrong", "please", "sorry", "invalid" |
-| **Error placement** | Inline by default; modal only when actually blocked | Important errors as toasts; modals for emphasis |
-| **Empty** | Name the reason, offer the action that fills it; reachable only from a settled request | Empty rendered mid-load; a blank region; bare "No results found" |
-| **Success** | Scale to the action; give a consequential one a reference number and a saveable record | Nothing at all after a payment; confetti for a save |
-| **Undo** | Undo by default; confirm only what undo cannot cover | A confirm dialog on a reversible action; "OK" instead of "Delete 3 files" |
-| **Forms** | Show constraints live, mark optional fields, answer a failed submit with a focused error summary | Disabling submit; clearing fields on failure; asterisking required fields |
-| **Submission** | Validate server-side always; review step before anything consequential | Trusting client-side validation; HTML5 messages mixed with your own |
-| **Credentials** | Allow paste, no max length, clear only the password after a failed sign-in | Blocking paste; forced rotation; naming which half was wrong |
-| **Input** | Normalize formatting server-side | Rejecting a valid value over its punctuation |
-| **Convention** | Standard controls where the products your end users know put them | Novelty spent on relocating basics; citing folklore as convention |
-| **Choice** | Cut, filter, curate, keep positions stable, give experts a shortcut | 200-item menus; a nav that reorders itself |
-| **Disclosure** | Hide by frequency of need; advanced options on request | Hiding by importance; the primary action behind a reveal |
-| **Complexity** | Absorb it into the system | A form field that exists for the backend's benefit |
-| **Announcing** | `role="status"` or `role="alert"` on anything that appears without taking focus | A spinner, toast, or success message that exists only as pixels |
-| **Modals** | Focus in on open, back on close, Escape to dismiss | A dialog you can tab out of behind the overlay |
