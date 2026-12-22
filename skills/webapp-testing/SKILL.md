@@ -5,7 +5,7 @@ when_to_use: "Use when verifying or debugging frontend behavior against a dev se
 license: Complete terms in LICENSE.txt
 metadata:
   author: "Anthropic, PBC, vendored from anthropics/skills (Apache-2.0)"
-  version: "1.7"
+  version: "1.8"
 ---
 
 > Vendored from [anthropics/skills](https://github.com/anthropics/skills) under Apache-2.0. Modified: description and `when_to_use` trigger rewrite, a Delegating section pointing at the paired `webapp-tester` agent shipped in this repo, a tone pass (emoji and all-caps emphasis removed), a wait-discipline pass replacing the fixed-duration `wait_for_timeout` advice and its two example uses with condition waits, a not-found-reads-boot bullet, and a Limits note that a screenshot gets read and judged, with a pixel diff as the secondary check.
@@ -18,27 +18,6 @@ To test local web applications, write native Python Playwright scripts.
 - `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
 
 **Always run scripts with `--help` first** to see usage. Don't read the source until the script has been run and shown not to fit the task. These scripts can be large; reading them pollutes your context window. They exist to be called directly as black boxes.
-
-## Decision Tree: Choosing Your Approach
-
-UI/frontend only. For pure backend/API assertions without a browser, use Playwright's request context or a plain HTTP client instead (see Limits).
-
-```
-User task → Is it static HTML?
-    ├─ Yes → Read HTML file directly to identify selectors
-    │         ├─ Success → Write Playwright script using selectors
-    │         └─ Fails/Incomplete → Treat as dynamic (below)
-    │
-    └─ No (dynamic webapp) → Is the server already running?
-        ├─ No → Run: python scripts/with_server.py --help
-        │        Then use the helper + write simplified Playwright script
-        │
-        └─ Yes → Reconnaissance-then-action:
-            1. Navigate and wait for networkidle
-            2. Take screenshot or inspect DOM
-            3. Identify selectors from rendered state
-            4. Execute actions with discovered selectors
-```
 
 ## Example: Using with_server.py
 
@@ -78,7 +57,6 @@ with sync_playwright() as p:
    content = page.content()
    page.locator('button').all()
    ```
-   Note: `screenshot()` only saves an image, it does not diff against a baseline (see Limits).
 
 2. **Identify selectors** from inspection results
 
@@ -90,7 +68,6 @@ Inspecting the DOM before `networkidle` on a dynamic app reads a half-rendered p
 
 ## Best Practices
 
-- **Use bundled scripts as black boxes** - To accomplish a task, consider whether one of the scripts available in `scripts/` can help. These scripts handle common, complex workflows reliably without cluttering the context window. Use `--help` to see usage, then invoke directly. 
 - Use `sync_playwright()` for synchronous scripts
 - Always close the browser when done
 - Use descriptive selectors: `text=`, `role=`, CSS selectors, or IDs
