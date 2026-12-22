@@ -4,7 +4,7 @@ description: "Idiomatic Flutter and Dart rules: feature-first layout, Riverpod, 
 when_to_use: "Use when writing or reviewing Dart, widgets, `BuildContext`, `build_runner`, or state management."
 metadata:
   author: uwuclxdy
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Clean Flutter
@@ -20,7 +20,7 @@ If the `clean-code` skill is installed, its language-agnostic principles (functi
 | Routes, deep links, nested or guarded navigation | `references/navigation.md` |
 | Data models, freezed, JSON serialization, build_runner workflow | `references/models-serialization.md` |
 | Writing tests: unit, widget, golden, integration | `references/testing.md` |
-| Rebuild storms, async-gap crashes, layout overflow, `dynamic` leaks | `references/pitfalls.md` |
+| Rebuild storms, async-gap crashes, layout overflow, on-screen checks inside scroll views, `dynamic` leaks | `references/pitfalls.md` |
 | Picking a package (storage, network, forms, i18n, background), pubspec hygiene | `references/packages.md` |
 
 ## Toolchain & Setup
@@ -59,15 +59,3 @@ If the `clean-code` skill is installed, its language-agnostic principles (functi
 - `lowerCamelCase` for members and locals, `UpperCamelCase` for types, `lowercase_with_underscores` for files and directories. Match `dart format`; never hand-format around it.
 - Private by default (`_name`); widen visibility only when another library needs it.
 - `async`/`await` over raw `.then()` chains. Type every public signature and let strict-inference reject accidental `dynamic`.
-
-## Pre-Submit Checklist
-
-- [ ] `flutter analyze` clean under very_good_analysis; no rule loosened to pass
-- [ ] codegen regenerated after any model/provider edit; no hand-edited `*.g.dart`/`*.freezed.dart`
-- [ ] `const` on every eligible widget; subtrees extracted to classes, not `_build` methods
-- [ ] no `BuildContext`/`Navigator`/`setState` after an `await` without a `mounted` guard
-- [ ] every controller, subscription, and notifier disposed
-- [ ] `ref.watch` in build, `ref.read` in callbacks, `ref.listen` for side effects; watch scoped with `.select`
-- [ ] repository calls return `Result`; genuine bugs throw rather than being swallowed
-- [ ] no unmaintained package added (pub.dev signals checked, see `references/packages.md`)
-- [ ] tests fail if the logic breaks; layer chosen per the pyramid (`references/testing.md`)

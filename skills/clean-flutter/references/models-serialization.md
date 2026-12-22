@@ -50,7 +50,6 @@ final label = switch (state) {
 
 - After editing an annotated class, run `dart run build_runner build --delete-conflicting-outputs`, or `dart run build_runner watch` during active development.
 - **The staleness trap:** edit a model, forget to regenerate, and the old generated `fromJson`/`copyWith` still compiles against the *previous* shape. A new field reads back `null` with no error. Regenerate before trusting any model change, and treat "why is my new field empty" as a stale-codegen symptom first.
-- Generated files are build output. Never hand-edit `*.freezed.dart` / `*.g.dart`.
 
 ## Alternatives and the Macro Question
 
