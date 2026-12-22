@@ -4,7 +4,7 @@ description: "Language-agnostic clean-code baseline: naming, functions, error ha
 when_to_use: "Use when writing or reviewing code in a language without a `clean-*` skill."
 metadata:
   author: uwuclxdy
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Clean Code Principles
@@ -171,12 +171,9 @@ Language caveat: this is object-oriented advice. With compiler-checked exhaustiv
 **Don't:**
 - Copy the same `switch(employee.type)` block into function after function (`calculatePay`, `getBenefits`, `getSchedule`).
 
-### 4.2 Separate Error Handling from Business Logic
+### 4.2 Error Handling
 
-Throw exceptions instead of returning error codes. Keep the algorithm and its error handling in separate functions. Where failure modes are known, write the `try-catch-finally` skeleton (and the exceptions it throws) first, then fill in the logic.
-
-**A message that masks one field and interpolates an exception object beside it re-leaks what it just hid.** A caught error's own rendering carries the thing the redaction removed: `str(OSError)` carries the absolute path, and the same shape recurs wherever a wrapper's `Display` quotes its source. Interpolate the narrow field (`strerror`, `errno`, `reason`, a status code), never the exception.
-
+**Never interpolate a caught exception into a message that masks a field: its rendering re-leaks what the redaction removed (`str(OSError)` carries the absolute path; a wrapper's `Display` quotes its source). Interpolate the narrow field (`strerror`, `errno`, `reason`, a status code), never the exception.**
 **Do:**
 - Use `try/catch` for a clean list of steps.
   - Good: `try { createAccount(); createProfile(); } catch (error) { showError(); }`
@@ -348,26 +345,3 @@ Declare variables exactly where they're used to cut mental baggage. Follow your 
 - Scatter shared class properties throughout a class just to be near one specific function.
 
 ---
-
-## Quick Reference Cheat Sheet
-
-| Category | Do | Don't |
-|---|---|---|
-| **Naming** | Names that reveal intent, are pronounceable, and match scope length | Cryptic abbreviations, identical-looking chars, noise suffixes (`Manager`/`Data`), Hungarian encodings (`strName`) |
-| **Self-documenting code** | Extract complex logic into well-named booleans, helper functions, named constants (`ONE_DAY_IN_MS`) | Comments explaining messy code, single-letter variables (`d`), raw magic numbers (`86400000`) |
-| **Functions** | Small functions, one thing each, single level of abstraction | Massive functions mixing high-level decisions with low-level API calls |
-| **Arguments** | Zero or one arg; group 3+ into an object | Long arg lists, boolean flags, output arguments, hidden side effects |
-| **Control flow** | Commands (do things) or Queries (answer things), never both; named mutate-and-report idioms (`pop()`, `tryAdd()`) are the exception | Functions that mutate state and return values under a name that promises only a query |
-| **Errors** | Throw exceptions; write the try-catch-finally skeleton first; keep error handling in its own function, separate from the algorithm | Return error codes forcing nested `if/else`; global error enums; bolt try/catch on as an afterthought |
-| **Duplication** | Extract shared logic into a single authoritative place (DRY), only when it shares one true reason to change | Copy-pasting switch statements or API boilerplate into file after file; merging coincidentally-identical blocks that encode different business rules |
-| **Types** | Polymorphism via interfaces/factories for type-dependent behavior | Repeated `switch(type)` blocks duplicated in every function |
-| **Coupling** | Ask immediate dependencies to act directly (Law of Demeter) | Chain calls (`a.getB().getC().getD()`) to reach into internal structure |
-| **Objects vs. data** | Pure data structures (DTOs) hold data; behavior lives in separate objects | Hybrid classes carrying both getters/setters and business logic |
-| **Procedural vs OO** | Procedural when adding operations, OO when adding types (anti-symmetry) | Forcing everything into objects regardless of how the code evolves |
-| **Data abstraction** | Expose abstract behavior that hides how data is stored | Getters/setters that mirror the exact stored fields |
-| **Modules** | Deep: a small interface over much behavior | Pass-through wrappers that fail the deletion test (seams and migration shims aside) |
-| **Comments** | Explain why, warnings, specific plain-text TODOs, public API docs | Explain what code does, mumbling comments, HTML-formatted comments |
-| **Version control** | Rely on `git log` for history and authorship; delete dead code | Commented-out code, authorship tags, journal logs, closing brace comments |
-| **File structure** | Headline function at top, callers above callees, related utilities grouped | Random function order, scrolling endlessly to find implementations |
-| **Vertical spacing** | Blank lines between concepts, tight grouping for related lines | Walls of text with no spacing, or blank lines between every single line |
-| **Variable proximity** | Declare variables right where they are used; follow team formatting standards | Variables declared 20 lines before use; personal style over team conventions |
