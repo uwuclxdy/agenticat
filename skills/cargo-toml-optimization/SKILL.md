@@ -4,12 +4,19 @@ description: "Tunes Rust `Cargo.toml` and `.cargo/config.toml`: profiles, featur
 when_to_use: "Use when cutting compile time or binary size, or trimming dependencies."
 metadata:
   author: uwuclxdy
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Cargo.toml Optimization
 
 Tune a Rust manifest (`Cargo.toml`) and its build config (`.cargo/config.toml`) toward one goal at a time. Runtime speed, binary size, compile time, dependency hygiene: these pull against each other, so name the target before editing. Then take a baseline measurement, change a single lever, re-measure.
+
+## Two Files, Two Jobs
+
+- **`Cargo.toml`** lists what to build: dependencies, features, profile definitions, workspace layout.
+- **`.cargo/config.toml`** governs how it gets built: linker, `rustflags`, `sccache`, target, env. It can override any profile field; that override then wins over the `Cargo.toml` profile. So does a `CARGO_PROFILE_<NAME>_<KEY>` env var.
+
+Trap: `[profile.*]`, `[patch]` and `resolver` are read **only from the workspace root**; in a member they are ignored with a warning (`resolver`: if it differs). (`[workspace]` in a member is different: it makes that crate its own workspace root.)
 
 ## Measure First
 
@@ -22,18 +29,9 @@ Advice you haven't measured is guessing. opt-level `"z"` is not always smaller t
 | What makes the binary big? | `cargo bloat --release --crates` (install `cargo-bloat`) |
 | Why is this feature / crate here? | `cargo tree -e features -i <crate>` |
 
-Build cache, `Cargo.lock` rules, `build.rs` cost: `references/how-cargo-works.md`.
-
-## Two Files, Two Jobs
-
-- **`Cargo.toml`** lists what to build: dependencies, features, profile definitions, workspace layout.
-- **`.cargo/config.toml`** governs how it gets built: linker, `rustflags`, `sccache`, target, env. It can override any profile field; that override then wins over the `Cargo.toml` profile. So does a `CARGO_PROFILE_<NAME>_<KEY>` env var.
-
-Trap: `[profile.*]`, `[patch]` and `resolver` are read **only from the workspace root**; in a member they are ignored with a warning (`resolver`: if it differs). (`[workspace]` in a member is different: it makes that crate its own workspace root.)
-
 ## Profiles: The Core of It
 
-Most `Cargo.toml` tuning happens here. A profile applies to every target (lib, bin, test, bench). Per-setting detail (every value, every default) is in `references/profiles.md`. Start from one of these:
+Most `Cargo.toml` tuning happens here. A profile applies to every target (lib, bin, test, bench). Start from one of these:
 
 **Balanced release** (near-fat-LTO quality, substantially faster link than full fat LTO):
 
@@ -90,7 +88,7 @@ Several build modes: a custom `[profile.<name>]` with a required `inherits = "re
 
 ## Dependencies + Features
 
-Detail in `references/dependencies.md`, `references/workspaces.md`. Highest-value moves:
+Highest-value moves:
 
 - `default-features = false` on heavy deps, then add back only the features you use. Single biggest key for cutting compile time plus binary size. Audit what a crate's defaults pull in with `cargo tree -e features`. Any other requirer that leaves the defaults on re-enables them for the whole graph.
 - `resolver = "2"` (edition 2021 default; set it on 2015/2018 too) or `"3"` (2024 default, Rust 1.84+). Stops dev-only, build-script, or off-target features from inflating the production build. Often the biggest correctness + size win. In a virtual workspace it must be set explicitly under `[workspace]`.
@@ -100,7 +98,7 @@ Detail in `references/dependencies.md`, `references/workspaces.md`. Highest-valu
 
 ## Build Speed (`.cargo/config.toml`)
 
-Detail in `references/config.md`. The levers that move the needle:
+Detail in `references/config.md`.
 
 ```toml
 # faster linking: lld is the x86_64 Linux default since Rust 1.90; mold is often faster still
@@ -116,25 +114,20 @@ rustc-wrapper = "sccache"   # cache compiled artifacts across builds + CI runs (
 
 ## Trim Dead Weight
 
-Unused or duplicate deps, plus license/security audits, with the tools to find them: `references/dep-hygiene.md`. Quick hits: `cargo tree -d` (duplicates), `cargo machete` (unused), `cargo deny check` (audit + version bans).
+Quick hits: `cargo tree -d` (duplicates), `cargo machete` (unused), `cargo deny check` (audit, license and version bans).
 
 ## Routing
 
-The references embed the actual data (all 104 crates.io category slugs, SPDX identifiers, cfg/target values, every rustc `-C` flag), so the skill answers without a web lookup. Read the one reference matching the task:
-
 | Task | Reference |
 |---|---|
-| `[package]` fields, target tables, `crate-type`, publish-size trimming (`include`/`exclude`) | `references/manifest.md` |
-| Full crates.io category slug list (104 slugs), keyword/badge rules, publish requirements, published-crate deps, yank | `references/crates-io-metadata.md` |
-| `license` / `license-file`: SPDX expression grammar, common identifiers, the `MIT OR Apache-2.0` convention | `references/licenses.md` |
-| Version syntax, sources (git/path/registry), `[patch]` overrides, `default-features`, renaming | `references/dependencies.md` |
-| `cfg(...)` values (`target_os`/`target_arch`/`target_env`/`target_feature`…) + common target triples for `[target.*]` gating, custom cfg declaration | `references/cfg-targets.md` |
-| Every `[profile.*]` setting, default, override rule + the fast-iteration cheat-sheet | `references/profiles.md` |
-| rustc `-C` codegen flags behind profiles + `rustflags` (`target-cpu`, `target-feature`, PGO, link args) | `references/rustc-flags.md` |
-| `.cargo/config.toml`: linker, `rustflags`, sccache, `target-cpu`, registries + tokens, vendoring, aliases, env, `build.warnings` CI gate | `references/config.md` |
-| Workspaces + inheritance, resolver v1/v2/v3, feature unification + `dep:`/weak features | `references/workspaces.md` |
-| Unused / duplicate / heavy dep trimming (cargo-machete, cargo-udeps, cargo-deny) | `references/dep-hygiene.md` |
-| How cargo builds, `Cargo.lock` vs `Cargo.toml`, `--locked`, build cache, `build.rs`, editions, diagnostics | `references/how-cargo-works.md` |
+| `[package]` fields and what `cargo publish` ships (`include`/`exclude`) | `references/manifest.md` |
+| crates.io publish rules and category slugs | `references/crates-io-metadata.md` |
+| `license` / `license-file` SPDX rules | `references/licenses.md` |
+| `[target.'cfg(...)']` keys and target triples | `references/cfg-targets.md` |
+| rustc `-C` flags beyond profile keys, `target-feature`, PGO | `references/rustc-flags.md` |
+| `.cargo/config.toml` gotchas: linker, `rustflags`, tokens, `build.warnings` | `references/config.md` |
+| Workspaces, resolver and feature pitfalls | `references/workspaces.md` |
+| `build.rs` rules and `Cargo.lock` / `--locked` | `references/how-cargo-works.md` |
 
 ## Pitfalls to Check Before Declaring Victory
 
@@ -145,12 +138,8 @@ The references embed the actual data (all 104 crates.io category slugs, SPDX ide
 - `lto = false` is not "off": it still runs thin-local LTO. `lto = "off"` disables LTO.
 - `[paths]` override (`.cargo/config.toml`) only works for crates already on crates.io; it cannot add a new dependency, change graph structure, or point at an unpublished internal crate. Use a normal `path = "..."` dependency in `Cargo.toml` or `[patch]` instead.
 - `{ workspace = true }` dependency inheritance: a member can only add `optional`, extra `features`, and (edition 2024 on Rust 1.99+) its own `default-features`; it cannot override the workspace entry's `version`, `git`, `path`, or `registry`. Older edition or toolchain: set `default-features` on the workspace entry.
-- Fix on sight: no `edition` key (compiles as 2015), `"*"` or `">=…"` versions, a git dependency with no `rev`, `tag` or `branch` (`references/manifest.md`, `references/dependencies.md`).
+- Fix on sight: no `edition` key (compiles as 2015), `"*"` or `">=…"` versions, a git dependency with no `rev`, `tag` or `branch`.
 
 ## Official Docs
 
 Entry point: the Cargo Book, <https://doc.rust-lang.org/cargo/>.
-
-## Maintenance
-
-Reference data is captured against Rust/Cargo stable (edition 2024 / resolver v3 era) and audited against the Rust/Cargo 1.99 docs. Every `references/*.md` carries its own capture date at the top, next to the upstream URL it came from. To refresh one file: re-fetch its source link, diff, update the file, bump its date.
