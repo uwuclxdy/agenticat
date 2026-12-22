@@ -51,8 +51,3 @@ fn renders_header() {
 Keyboard-driving a full app loop in tests: feed synthetic `ratatui::crossterm::event::Event`s into the same handler the loop uses; never drive a real terminal emulator in CI (a `termlens` PTY test is not one).
 
 A run loop meant to run on `TestBackend` is generic: `fn run_app<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), Box<dyn Error>> where B::Error: 'static`. Never `-> io::Result<..>` with `io::Error: From<B::Error>`: `TestBackend`'s error is `Infallible`, which `io::Error` does not convert from.
-
-## Diff Checklist
-
-- Each changed render fn has an exact-match test at a fixed size, with fixtures populating its state.
-- No `.contains()` on a flattened `Buffer`; no test drives a real terminal emulator (a `termlens` PTY test is fine).

@@ -90,10 +90,3 @@ rg '\.repeat\(' --type rust # masking / fills / bars candidates
 rg 'WidgetRef' # → impl Widget for &T
 rg 'default-features\s*=\s*false' Cargo.toml # check layout-cache survived
 ```
-
-## Diff Checklist
-
-- No form from the removed-or-renamed table; no new `deprecated` warning.
-- Each hand-rolled form with a row above uses its built-in.
-- Each custom renderer kept names its gap from `limitations.md`.
-- `Cargo.toml`: one crossterm major (`cargo tree -p crossterm`); `layout-cache` listed when defaults are off.

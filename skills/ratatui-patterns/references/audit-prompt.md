@@ -37,9 +37,3 @@ Failure behavior: if the repo path or a reference file is missing/unreadable, re
 ```
 
 For a design-system/widget-library repo, add: a limitations analysis classifying every design-language feature as REPLACEABLE / PARTIAL / BEYOND-API with the reason, returned as a full table (feeds `limitations.md`).
-
-## Diff Checklist
-
-- `{{REPO}}` and `{{HINTS}}` are filled; every other template line is verbatim.
-- One subagent per repo, each told its only writable file.
-- Each report returned the table itself, not counts.

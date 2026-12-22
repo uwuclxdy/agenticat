@@ -148,8 +148,3 @@ if picker.protocol_type() == ProtocolType::Halfblocks
 - A "renders badly" symptom reads as a layout bug. Probe the raw escape at the real tty first and believe it over the library: `printf '\033]1337;File=inline=1;width=16;size=%d:%s\a' "$bytes" "$(base64 -w0 img.jpg)"`. Tmux and non-tty stdout eat it.
 - **`Resize::Fit` anchors top-left and never upscales**; there is no right/center option. Build the rect from `protocol.size_for(Resize::Fit(None), Size::new(w, h))`: fitted CELLS, font aspect applied, capped at the source's natural size. Right-align with `x: area.right() - fitted.width`. Beside text, cap the image at what the text's width floor spares.
 - Asset aspect drives the layout: a column beside text wants a square-ish source. When the asset comes from a CDN or an image service, check its variant sizes before picking one.
-
-## Diff Checklist
-
-- One `terminal.draw` per pass, widget state built outside it, keys gated on `KeyEventKind::Press`, Ctrl-C quits, every setter chained or rebound.
-- No `Percentage` beside `Length` meant as "the rest"; long `Paragraph` text has `.wrap(..)`.

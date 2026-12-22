@@ -53,18 +53,10 @@ ratatui has zero animation, timer, or blink primitives by design: it draws frame
 
 ## Design-System Conformance (Custom Look vs Built-Ins)
 
-Case study: a design system with its own custom border/scrollbar/progress rendering and theme. It CAN adopt built-ins for: panel border+title (`Block::bordered()`), scrollbar (`Scrollbar`), modal centering (`Rect::centered`), equal splits (`Layout` + `Fill`), border seams (`merge_borders`), drop shadows (`Block::shadow`), progress rendering (`LineGauge`, keeping threshold-color logic app-side).
-
-It CANNOT conform on: gutter caret + focus-row tint over heterogeneous rows, button rows in modals, spinner/cursor-blink (no time primitives), text input/textarea, skeleton multi-column placeholders (`Fill` covers one column only), min-max f32 sparkline. These stay direct buffer/cell writes; that is the correct escape hatch, not a violation. A chosen theme palette and glyph tiers are design decisions, not API gaps.
+A chosen theme palette and glyph tiers are design decisions, not API gaps. Where a need appears in the tables above, custom buffer/cell writes are the correct escape hatch, not a violation; where a built-in covers the look, adopt it.
 
 ## Custom Render Code That Stays
 
 - Open `render` with `if area.is_empty() { return; }` and do `u16` geometry with `saturating_sub`: `area.height - 1` underflows on an empty area.
 - Reach cells with `buf[(x, y)]` when in bounds, else `buf.cell_mut((x, y))` (an `Option`). `buf.get`/`get_mut` are deprecated. `deprecated`
 - `buf.set_string` does not check its start (0.30.2): past the right edge it writes nothing, an out-of-range `y` panics. Guard with `buf.area.contains(Position::new(x, y))`.
-
-## Diff Checklist
-
-- Every custom renderer in the diff matches a row here, and a comment beside it names the gap.
-- A need with no row was looked up in the checklist and `api-reference.md` before any custom code.
-- Custom animation is tick-driven and its timing constants are named.

@@ -1068,10 +1068,6 @@ Each left-hand form is removed (does not compile) or deprecated (warns): write t
 | `Padding::zero()` | `Padding::ZERO` | 0.27 |
 | `Table::highlight_style` | `row_highlight_style` (+ column/cell variants) | 0.29 |
 
-## 16. Cheat-Sheet: Commonly Hand-Rolled Things ratatui Already Provides
-
-Every row now sits at its API as a `USE THIS` note, a `WRONG`/`RIGHT` pair or the API's own entry: see §3, §5 to §8, §11, §12 and §14.
-
 ## 17. Checklist
 
 Run this over your own diff before reporting:
