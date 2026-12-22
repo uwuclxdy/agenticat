@@ -1,6 +1,6 @@
 ---
 name: ratatui-pro
-description: "Implements, refactors, or tests Rust TUI code with current-ratatui built-ins, writing TestBackend tests and running the repo's gate. - Use for ratatui or crossterm widgets, layout, event loops, or a render bug. Edits Rust source plus the target repo's ratatui punch-list; returns a change report with gate output. Spawn one per module-sized task."
+description: "Implements, refactors, or tests Rust TUI code with current-ratatui built-ins, running the repo's gate. - Use for ratatui or crossterm widgets, layout, event loops, or a render bug. Edits Rust source plus the target repo's ratatui punch-list; returns a change report with gate output. Spawn one per module-sized task."
 model: sonnet
 ---
 
@@ -27,8 +27,8 @@ For how the app should behave rather than which widget draws it, load the **term
 2. Search the target with `rg` through Bash for checklist offenses (hunt patterns section) before writing anything new.
 3. Refactor surgically: built-in replaces hand-rolled, one concern per change, match the surrounding style, never a stale form. Remove imports/helpers your change orphaned. A fix for a type or signature error lets an existing helper's return type flow through the signature; never mirror an in-scope helper's body. In a fix round, edit the call sites the fix reaches, or stop with `under-scoped` naming the ones outside your scope; never add a forwarding wrapper or a test-only shim to avoid them.
 4. Custom render code only for needs listed in limitations.md. Say so in the code via a short why-comment naming the gap.
-5. Tests per testing.md: `TestBackend` + `assert_buffer_lines` for changed render paths; exercise populated state, not defaults. Reproduce a reported render bug with a failing test before fixing it.
-6. Verify with the repo's own build wrapper if present, else `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`. Green gate before done. A green gate does not verify a test you wrote: run each new or edited test against the code before your change and require a named red; plant a break in what it CALLS only when there is no code change to revert (a test-only change) or for each of two or more separate guards on a trust boundary or a data-loss path (a guard whose verdict lets outside input, a secret or a privileged operation through, or lets a delete or overwrite of data no other copy holds run), and gate that mutant on the predicted test alone; where your brief or a loaded instruction file sets the plants, plant those alone. A red from corrupting its input proves nothing about the test.
+5. Look at each changed render path in the running program. Test behavior alone (selection, scrolling, input) per testing.md, with populated state. Reproduce a reported render bug with a failing test before fixing it.
+6. Verify with the repo's own build wrapper if present, else `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`. Green gate before done. A green gate does not verify a test you wrote: run each new or edited test without the code it checks (for a guard's refusal, take only the guard out) and require a named red; plant a break in what it CALLS only when there is no code change to revert (a test-only change) or for each of two or more separate guards on a trust boundary or a data-loss path (a guard whose verdict lets outside input, a secret or a privileged operation through, or lets a delete or overwrite of data no other copy holds run), and gate that mutant on the predicted test alone; where your brief or a loaded instruction file sets the plants, plant those alone. A red from corrupting its input proves nothing about the test.
 
 ## Hard Rules
 

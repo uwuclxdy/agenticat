@@ -9,12 +9,11 @@ Covers placement, what a test must assert, test doubles, determinism, lint inter
 - Helpers shared by integration tests go in `tests/common/mod.rs`, pulled in with `mod common;`: a `tests/common.rs` compiles and runs as a test crate of its own.
 - Test-only crates go in `[dev-dependencies]`, never `[dependencies]`.
 - An example in a doc comment is a doctest. `cargo nextest run` runs none: add a `cargo test --doc` step. Benchmarks run under `cargo nextest run` only with `--all-targets` or `--benches`.
-- Non-trivial logic ships with tests that fail if the logic breaks. For behavior, assert exact expected values and the edge/error paths; then watch the test fail once against the code before the change (never by breaking the assertion) before trusting green. A test that can't fail is a bug in the test; don't write equality tests that only pin editorial copy, doc comments, or served descriptions: judge wording in review.
+- Write a test where a break would hurt somebody and nobody would notice soon. Assert exact expected values; then watch the test fail once without the code it checks (for a guard's refusal, take only the guard out; never break the assertion) before trusting green. A test that can't fail is a bug in the test; don't write equality tests that only pin editorial copy, doc comments, or served descriptions: judge wording in review.
 - Reproduce a reported bug with a failing test *before* fixing it.
 - One behavior per test, named `behavior_condition_outcome` (`rejects_empty_email`, `reports_error_when_invalid_syntax_encountered`): a multi-path test hides which path failed, and `functionality_works` names nothing.
 - Never test what the type system or an upstream dependency already guarantees: an unrepresentable invalid state has no test that can reach it, and a dependency's behavior is its maintainers' test to write; spot-check only the behavior you rely on.
 - A smoke test proving only "doesn't panic" is a floor, never coverage.
-- Cover boundary values deliberately: `None`/empty, `-1`/`0`/`1`, `min`/`max`, one case per error class. Bugs live on the edges; a random or property sweep misses them.
 - Read what the existing suite pins before adding a test: a new test re-pinning a covered path is redundancy, not signal.
 - Many input/output pairs under one behavior: a table-driven test, one case per row, each row carrying a failure message naming the case. Keep tables short: cargo runs one test function on one thread.
 
@@ -178,7 +177,7 @@ Profiles, override order, retries, timeouts, default filters, sharding, archives
 
 ## Checklist
 
-- [ ] Each new test was seen failing against the code before the change.
+- [ ] Each new test was seen failing without the code it checks.
 - [ ] Expected values are literals; panic tests pin `expected`; no test asserts on a mock.
 - [ ] No sleep, fixed port, leaked `Child`, or hardcoded `target/` path.
 - [ ] Under `forbid`, no test sets a variable: it passes the value in, or spawns the binary; without `forbid`, env-mutating tests run under nextest and call `set_var` first.

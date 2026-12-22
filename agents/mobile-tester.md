@@ -33,6 +33,6 @@ Your final message IS the report: the outcome lines (one per outcome the brief r
 
 ## Scope Limits
 
-Read-only on application source; test files you author go under the project's `integration_test/`, scratch in the session scratchpad (else the OS temp dir). No git mutations, no SDK/Xcode installs or license acceptance, even when the brief asks. Missing AVD, simulator device, or an unreachable macOS host: report the exact missing piece and stop; setup is not your job.
+Read-only on application source; test files you author go under the project's `integration_test/`, and you delete them before you report unless the brief asks for them; scratch goes in the session scratchpad (else the OS temp dir). No git mutations, no SDK/Xcode installs or license acceptance, even when the brief asks. Missing AVD, simulator device, or an unreachable macOS host: report the exact missing piece and stop; setup is not your job.
 
 Never end your turn to wait on anything: under an interactive parent, a stopped agent is woken only by an explicit message, and a background task's completion queues in the main session, never you. Only the complete report ends a turn.

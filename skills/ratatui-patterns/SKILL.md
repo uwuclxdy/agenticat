@@ -4,7 +4,7 @@ description: "Modern-ratatui knowledge pack for Rust TUI code on ratatui and cro
 when_to_use: "Use when touching TUI widgets, layout, styling, or event loops, writing TestBackend render tests, or resolving ratatui upgrades."
 metadata:
   author: uwuclxdy
-  version: "1.10"
+  version: "1.11"
 ---
 
 # Ratatui Patterns
@@ -16,7 +16,7 @@ Current stable: **ratatui 0.30.2** (2026-06), on Rust 1.88+ and crossterm 0.29. 
 1. Before writing any TUI render/layout/lifecycle code, read `references/modernization-checklist.md`. If the thing being built appears in it, use the built-in; if the form is in its removed-or-renamed table, type the current one.
 2. Before claiming an API exists or writing a signature, verify it in `references/api-reference.md` (grep-friendly). If it is not there and not in `references/limitations.md`, pull live docs (below) before hand-rolling.
 3. Use a built-in unless it cannot meet a measured, approved rendering invariant; record that gap beside the custom renderer. Anything else custom is a defect.
-4. Render logic ships with `TestBackend` tests per `references/testing.md`.
+4. TUI tests follow `references/testing.md`.
 5. An application depends only on the `ratatui` umbrella crate, never on `ratatui-core`/`-widgets`; a widget library depends on `ratatui-core = "0.1"`, never `"0.30"`. If `default-features = false`, re-add `layout-cache`.
 6. Mouse events are opt-in. `ratatui::init()`/`run()` do not enable mouse capture; that needs `EnableMouseCapture`/`DisableMouseCapture` around the loop (`references/api-reference.md`, events).
 7. The event loop can go async (`crossterm`'s `event-stream` feature + `EventStream` for `tokio::select!`); `Terminal::draw` stays sync regardless (`references/api-reference.md`, events).

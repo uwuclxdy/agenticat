@@ -2,12 +2,12 @@
 
 The test pyramid for Flutter: what each layer asserts, and the tooling for it.
 
-| Layer | Tool | Asserts | Volume |
-|---|---|---|---|
-| unit | `test` / `flutter_test` | pure logic: view models, repositories (with faked data sources), `Result` mapping, domain rules | most tests |
-| widget | `testWidgets` + `WidgetTester` | one widget's behavior: renders expected content, taps and scrolls drive state, conditional UI shows/hides | many |
-| golden | `alchemist` | pixel snapshot of a widget across themes and sizes | targeted |
-| integration | `integration_test` package | full app flows on a device or emulator | few |
+| Layer | Tool | Asserts |
+|---|---|---|
+| unit | `test` / `flutter_test` | pure logic: view models, repositories (with faked data sources), `Result` mapping, domain rules |
+| widget | `testWidgets` + `WidgetTester` | one widget's behavior: renders expected content, taps and scrolls drive state, conditional UI shows/hides |
+| golden | `alchemist` | pixel snapshot of a widget across themes and sizes |
+| integration | `integration_test` package | full app flows on a device or emulator |
 
 ## What Each Layer Asserts
 
@@ -26,7 +26,7 @@ Use the bundled `integration_test` package driving real flows, not the legacy `f
 
 ## Discipline
 
-- A test that can't fail is a bug in the test. Assert exact expected values and the error and loading branches (`AsyncValue` carries all three), then watch it fail once against the code before the change (never by breaking the assertion) before trusting green.
+- A test that can't fail is a bug in the test. Assert exact expected values, then watch it fail once without the code it checks (for a guard's refusal, take only the guard out; never break the assertion) before trusting green.
 - Reproduce a reported bug with a failing widget or unit test *before* fixing it.
 - `pump` advances a single frame; `pumpAndSettle` runs frames until animations finish. Use `pump(duration)` for timers you control; `pumpAndSettle` hangs on an indefinite animation (a spinner), so pump explicit durations there instead.
 - a test that an API throws synchronously: `expect(() { unawaited(f()); }, throwsX)`. `expectLater(() => f(), throwsX)` waits on the returned `Future`, so an `f` that opens a route instead of throwing hangs the test rather than failing it.

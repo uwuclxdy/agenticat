@@ -26,7 +26,7 @@ Method:
 3. Flag loop defects: more than one `terminal.draw` per pass, key handling with no `KeyEventKind::Press` gate, widget state built inside the draw closure, a builder setter whose result is discarded.
 4. Flag Cargo.toml issues: stale version pin, `default-features = false` dropping `layout-cache`, unused features (`macros`, `all-widgets`), two crossterm majors, an app depending on `ratatui-core`/`-widgets`.
 5. Note what is ALREADY modern / done well.
-6. Test audit: TestBackend? assert_buffer_lines? What is testable but untested (name concrete render fns)? Check the smells in references/testing.md.
+6. Test audit: TestBackend? assert_buffer_lines? Check the smells in references/testing.md.
 7. Classify every custom-rendered widget/effect as REPLACEABLE (name the built-in) or BEYOND-API (cross-check references/limitations.md; say what minimal custom layer it needs).
 
 Deliverables:

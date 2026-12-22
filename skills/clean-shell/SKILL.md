@@ -4,7 +4,7 @@ description: "Defensive Bash and POSIX shell rules: strict-mode flags, traps, id
 when_to_use: "Use when writing, hardening, reviewing, or testing shell scripts, or wiring shellcheck and bats into CI."
 metadata:
   author: uwuclxdy
-  version: "1.12"
+  version: "1.13"
 ---
 
 # Clean Shell
@@ -30,4 +30,4 @@ Shell-specific conventions for writing, hardening, reviewing, and testing script
 - Never echo a generated secret; `set -x` tracing and `ps`/`/proc/*/cmdline` argv leak it too.
 - a refusal or hint that prints paths or commands for the user to copy is shell input: print each path `printf %q`-quoted behind `# `, keep only the commands meant to run unprefixed, and test the whole block pasted into `bash -i` and `zsh -f -i` (zsh's `interactive_comments` is off, so a bare `# a > b` still truncates `b`).
 - Every `# shellcheck disable=` carries a same-line reason comment.
-- Non-trivial scripts get bats tests covering the error paths, not just the happy path.
+- A script that can lose data, leak a secret or let a forbidden action through gets bats tests of what it refuses, not just the happy path.

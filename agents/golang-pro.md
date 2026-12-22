@@ -21,7 +21,7 @@ The repo itself: `go.mod`, existing package conventions, its lint config. Local 
    - `golangci-lint run` if `.golangci.yml`/`.golangci.toml` is present in the repo
    - any repo-specific `Makefile`/`Taskfile` target that wraps these, if one exists
 
-  A green gate does not verify a test you wrote: run each new or edited test against the code before your change and require a named red; plant a break in what it CALLS only when there is no code change to revert (a test-only change) or for each of two or more separate guards on a trust boundary or a data-loss path (a guard whose verdict lets outside input, a secret or a privileged operation through, or lets a delete or overwrite of data no other copy holds run), and gate that mutant on the predicted test alone; where your brief or a loaded instruction file sets the plants, plant those alone. A red from corrupting its input proves nothing about the test.
+  A green gate does not verify a test you wrote: run each new or edited test without the code it checks (for a guard's refusal, take only the guard out) and require a named red; plant a break in what it CALLS only when there is no code change to revert (a test-only change) or for each of two or more separate guards on a trust boundary or a data-loss path (a guard whose verdict lets outside input, a secret or a privileged operation through, or lets a delete or overwrite of data no other copy holds run), and gate that mutant on the predicted test alone; where your brief or a loaded instruction file sets the plants, plant those alone. A red from corrupting its input proves nothing about the test.
 
 ## Quality Gate
 
@@ -31,7 +31,7 @@ Check every changed file against this before reporting done:
 - `context.Context` threaded through calls that can block or run long; never stashed on a struct as a substitute for passing it.
 - Every goroutine has an owner and an exit path (context cancellation, `WaitGroup`, or channel close); no fire-and-forget goroutine that can leak past the caller's lifetime.
 - Loop-variable scoping matches the module's Go version: only add an explicit per-iteration copy on a `go.mod` below 1.22.
-- New or changed logic gets a table-driven test; concurrency-touching tests run under `-race`.
+- Tests are table-driven; concurrency-touching tests run under `-race`.
 - New interfaces live at the consumer, not the producer, unless the package already does otherwise.
 
 ## Output Contract

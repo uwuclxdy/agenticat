@@ -1,7 +1,6 @@
 # Testing Ratatui TUIs
 
 Load when writing or reviewing TUI tests.
-Non-trivial render logic ships with tests that fail if the logic breaks (repo rule).
 
 ## The Core Pattern: TestBackend
 
@@ -35,16 +34,12 @@ fn renders_header() {
 
 1. **No buffer→String + `.contains()` assertions.** 5/6 repos hand-rolled buffer flattening with substring checks: misses layout regressions, duplicates helper code per test file. Use `assert_buffer_lines`; if only a fragment is stable, one SHARED flatten helper per repo.
 2. **Exercise the state, not just the happy path.** A render fn tested only through app-level draws with default state can have zero real coverage: one repo ran `render_overlays` in every test with toasts/modals always empty, so that code never executed. Construct fixtures that populate the state the branch needs.
-3. **Pure render fns are unit-test candidates.** Anything `fn(&mut Frame/Buffer, Rect, &Data)` with no I/O is deterministic, widget libraries especially (one repo: 6 pure render fns, zero coverage, `insta` unused in dev-deps).
-4. **Smoke tests are not coverage.** Panic-smoke (`terminal.draw(..).unwrap()`) proves it doesn't crash, not that it renders right. Fine as a floor, not as the test suite.
-5. **A declared snapshot dep is not snapshot testing.** Check `rg 'insta::'` before believing a repo snapshot-tests; wire `insta::assert_snapshot!` to a buffer-to-string dump or drop the dep.
+3. **Smoke tests are not coverage.** Panic-smoke (`terminal.draw(..).unwrap()`) proves it doesn't crash, not that it renders right. Fine as a floor, not as the test suite.
+4. **A declared snapshot dep is not snapshot testing.** Check `rg 'insta::'` before believing a repo snapshot-tests; wire `insta::assert_snapshot!` to a buffer-to-string dump or drop the dep.
 
-## What to Test, Minimum Set
+## What Is Worth a Test
 
-- each screen/widget render fn at a fixed size (exact `assert_buffer_lines`)
 - selection/scroll behavior: select past the end, empty list, `scroll_padding` window edges
-- modal/toast paths WITH populated state
-- resize behavior for layouts with `Fill`/`Min` (render at 2-3 sizes)
 - state (scroll/selection) surviving a live resize on one running `Terminal`, not fresh renders per size: `terminal.backend_mut().resize(w, h)` then `terminal.autoresize().unwrap()`
 - event→state transitions (pure, no backend needed at all)
 
