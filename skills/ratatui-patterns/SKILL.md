@@ -4,7 +4,7 @@ description: "Modern-ratatui knowledge pack for Rust TUI code on ratatui and cro
 when_to_use: "Use when touching TUI widgets, layout, styling, or event loops, writing TestBackend render tests, or resolving ratatui upgrades."
 metadata:
   author: uwuclxdy
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Ratatui Patterns
@@ -24,6 +24,7 @@ Current stable: **ratatui 0.30.2** (2026-06), on Rust 1.88+ and crossterm 0.29. 
 9. Act on a key event only when `key.kind == KeyEventKind::Press`. Windows also sends the release.
 10. Builder setters consume `self`: chain or rebind. A bare `list.block(b);` changes nothing. `unused_must_use`
 11. Widget state (`ListState`, `TableState`) lives in app state, passed as `frame.render_stateful_widget(w, area, &mut state)`. Built in the draw closure it resets every frame.
+12. Before a size (a height, a width) goes into a question, a spec or a report as the point where a screen still works, render every size around it with real rows and read the frames: a layout condition says what gets its rows, never what the widget can draw in them.
 
 ## Files
 
